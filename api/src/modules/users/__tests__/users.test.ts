@@ -325,6 +325,32 @@ describe('PUT /v1/users/:id/password', () => {
 
     expect(res.status).toBe(400);
   });
+
+  it('should reject a non-owner changing another user\'s password', async () => {
+    const token = await loginAsNonOwner();
+
+    const res = await request(app)
+      .put(`/v1/users/${USER_ID}/password`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ password: 'NewPassword123' });
+
+    expect(res.status).toBe(403);
+    expect(mockUsersUpdatePassword).not.toHaveBeenCalled();
+  });
+
+  it('should allow a non-owner to change their own password', async () => {
+    const token = await loginAsNonOwner();
+    mockUsersFindById.mockResolvedValueOnce({ ...SAMPLE_USER, id: NON_OWNER_ID });
+    mockUsersUpdatePassword.mockResolvedValueOnce(true);
+
+    const res = await request(app)
+      .put(`/v1/users/${NON_OWNER_ID}/password`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ password: 'NewPassword123' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe('Password updated');
+  });
 });
 
 describe('POST /v1/users/:id/deactivate', () => {

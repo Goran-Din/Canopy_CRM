@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { authenticate } from '../../middleware/auth.js';
 import { tenantScope } from '../../middleware/tenant.js';
-import { requireRole } from '../../middleware/rbac.js';
+import { requireRole, requireOwnerOrSelf } from '../../middleware/rbac.js';
 import { validate } from '../../middleware/validate.js';
 import {
   userQuerySchema,
@@ -29,8 +29,8 @@ router.get('/v1/users/:id', requireRole('owner'), validate(userParamsSchema, 'pa
 router.post('/v1/users', requireRole('owner'), validate(createUserSchema), ctrl.createUser);
 router.put('/v1/users/:id', requireRole('owner'), validate(userParamsSchema, 'params'), validate(updateUserSchema), ctrl.updateUser);
 
-// Password
-router.put('/v1/users/:id/password', validate(userParamsSchema, 'params'), validate(changePasswordSchema), ctrl.changePassword);
+// Password — owner may reset anyone's; a user may change their own
+router.put('/v1/users/:id/password', requireOwnerOrSelf(), validate(userParamsSchema, 'params'), validate(changePasswordSchema), ctrl.changePassword);
 
 // Activate / Deactivate
 router.post('/v1/users/:id/deactivate', requireRole('owner'), validate(userParamsSchema, 'params'), ctrl.deactivateUser);
